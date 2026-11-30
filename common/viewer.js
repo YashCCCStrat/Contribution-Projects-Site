@@ -64,12 +64,13 @@ const MAPON = new Set(D.maps.map(m => m.id));              // plans switched on:
 document.title = 'Casey Fields Boulevard Plans';
 document.body.innerHTML = `
 <header class="top"><div class="brand"><div class="logo"></div><div><h1>Casey Fields Boulevard – contribution plans</h1><p>Plan maps placed on the ground, linked to each plan's project tables</p></div></div>
-  <nav class="pages" id="pages"></nav><div class="areas" id="areas"></div><div class="sp"></div><span class="aibadge" title="Prepared with generative AI assistance (Claude Code, Anthropic) from public plan documents and open data, and reviewed by the owner. Shapes are approximate: check them against the gazetted plan; not for levy, works-in-kind or land-acquisition decisions. See docs/AI_USE.md.">AI-assisted · check against the gazetted plan</span>
+  <nav class="pages" id="pages"></nav><div class="sp"></div><span class="aibadge" title="Prepared with generative AI assistance (Claude Code, Anthropic) from public plan documents and open data, and reviewed by the owner. Shapes are approximate: check them against the gazetted plan; not for levy, works-in-kind or land-acquisition decisions. See docs/AI_USE.md.">AI-assisted · check against the gazetted plan</span>
 
 </header>
 <div id="wrap">
   <div id="map">
     <aside id="panel" class="card"><div class="hd" id="phd"><span>Plan maps &amp; layers</span><span class="chev">▾</span></div><div class="bd">
+      <div class="areas" id="areas" title="Plan areas shown on the map and in the table"></div>   <!-- in the panel, not the header: the header has no room for them beside the page tabs -->
       <div class="row" style="margin-top:8px"><span class="muted" style="width:70px">Basemap</span><select id="base" style="flex:1"><option value="imagery">Imagery</option><option value="hybrid">Imagery + street names</option><option value="streets">Streets</option><option value="none">None</option></select></div>
       <div class="row" style="margin-top:8px"><span class="muted" style="width:70px" title="Transparency of the printed plans: 0% = solid, 100% = invisible">Transparency</span><input type="range" id="opac" min="0" max="95" value="35"><span id="opacV" style="width:34px;text-align:right">35%</span></div>
       <div id="lyr"></div>
@@ -216,7 +217,7 @@ buildPages();
 function buildAreas() {
   if (SINGLE) { $('areas').style.display = 'none'; return; }
   $('areas').innerHTML = AREAS.map(a => { const n = ROWS.filter(r => r.area === a.id).length;
-    return `<button class="area ${AON.has(a.id) ? 'on' : ''}" data-a="${a.id}" title="Show / hide ${esc(a.name)} (${n} rows: one per project and levy component)"><span class="tick" style="--c:${a.colour}">${AON.has(a.id) ? '✓' : ''}</span>${esc(a.name)}<span class="n">${n}</span></button>`; }).join('');
+    return `<button class="area ${AON.has(a.id) ? 'on' : ''}" data-a="${a.id}" title="Show / hide ${esc(a.name)} (${n} rows: one per project and levy component)"><span class="tick" style="--c:${a.colour}">${AON.has(a.id) ? '✓' : ''}</span>${esc(a.short || a.name)}<span class="n">${n}</span></button>`; }).join('');   // short name; full name in the tooltip
   $('areas').querySelectorAll('.area').forEach(b => b.onclick = () => { const a = b.dataset.a; AON.has(a) ? AON.delete(a) : AON.add(a); store.set('cfb-areas', [...AON]);
     if (SEL && !AON.has(SEL.split(':')[0])) select(null); applyVis(); fitAll(); });
 }

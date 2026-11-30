@@ -83,7 +83,9 @@ td.edit input:hover,td.edit input:focus{border-color:var(--line);background:var(
 .maplibregl-ctrl-group{border-radius:10px!important;box-shadow:var(--shadow)!important}
 @media (max-width:900px){.brand p,.tabs{display:none}#panel{width:220px}#detail{right:12px;width:calc(100% - 24px);top:auto;bottom:12px;max-height:50%}}
 /* plan-area switches and grouped layer list */
-.areas{display:flex;gap:6px;margin-left:12px;overflow:auto}
+.areas{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 4px}
+.areas .area{padding:3px 9px 3px 4px;font-size:12px}
+.areas .area .tick{width:16px;height:16px;font-size:10px}
 .area{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 12px 5px 6px;cursor:pointer;font-weight:600;white-space:nowrap;color:var(--muted)}
 .area .tick{width:20px;height:20px;border-radius:50%;border:2px solid var(--c);display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff}
 .area.on{color:var(--ink);border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:var(--accent-soft)}
@@ -145,7 +147,8 @@ body.editing td.edit input{border-color:var(--line);background:var(--panel)}
 #modal label.w{grid-column:1/-1}
 #modal input,#modal select{width:100%;min-width:0;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:var(--panel);color:var(--ink);font-weight:400}
 #modal .actions{display:flex;gap:8px}
-@media (max-width:1100px){#drawbar{left:12px;transform:none;top:auto;bottom:12px;max-width:calc(100% - 24px)}}
+@media (max-width:1100px){#drawbar{left:auto;right:64px;transform:none;max-width:calc(100% - 400px)}}
+@media (max-width:900px){#drawbar{left:12px;right:auto;top:auto;bottom:12px;max-width:calc(100% - 24px)}}
 #shapechip[hidden]{display:none}
 
 /* AI-use disclosure */
@@ -153,7 +156,7 @@ body.editing td.edit input{border-color:var(--line);background:var(--panel)}
 @media (max-width:900px){.aibadge{display:none}}
 
 /* page tabs: one page per plan + all plans */
-.pages{display:flex;gap:2px;margin-left:14px;background:var(--soft);border-radius:10px;padding:3px}
+.pages{display:flex;flex:none;gap:2px;margin-left:14px;background:var(--soft);border-radius:10px;padding:3px}
 .pages a{padding:5px 11px;border-radius:8px;text-decoration:none;color:var(--muted);font-weight:600;font-size:12.5px;white-space:nowrap}
 .pages a:hover{color:var(--ink)}.pages a.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 @media (max-width:1200px){.pages a{padding:5px 7px;font-size:11.5px}}
@@ -196,3 +199,6 @@ body.snapshot #drawbar .sep, body.snapshot #drawbar .sep ~ .dl, body.snapshot #d
 /* north indicator (turns with the map; click = north up) */
 .northctl button{width:34px!important;height:34px!important;padding:2px!important;display:flex;align-items:center;justify-content:center}
 .northctl.turned button{background:#fff4d6}
+/* header: the title shrinks with an ellipsis instead of running under the page tabs */
+.brand{min-width:0;flex:0 1 auto;overflow:hidden}.brand>div{min-width:0}
+.brand h1,.brand p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
