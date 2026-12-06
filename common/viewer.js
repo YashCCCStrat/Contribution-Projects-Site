@@ -71,7 +71,8 @@ document.body.innerHTML = `
   <div id="map">
     <aside id="panel" class="card"><div class="hd" id="phd"><span>Plan maps &amp; layers</span><span class="chev">▾</span></div><div class="bd">
       <div class="areas" id="areas" title="Plan areas shown on the map and in the table"></div>   <!-- in the panel, not the header: the header has no room for them beside the page tabs -->
-      <div class="row" style="margin-top:8px"><span class="muted" style="width:70px">Basemap</span><select id="base" style="flex:1"><option value="imagery">Imagery</option><option value="hybrid">Imagery + street names</option><option value="streets">Streets</option><option value="none">None</option></select></div>
+      <div class="row" style="margin-top:8px"><span class="muted" style="width:70px">Basemap</span><select id="base" style="flex:1"><option value="imagery">Imagery</option><option value="hybrid">Imagery + street names</option><option value="nearmap">Nearmap (your API key)</option><option value="nmhybrid">Nearmap + street names</option><option value="streets">Streets</option><option value="none">None</option></select></div>
+      <div class="row" style="justify-content:flex-end;margin-top:2px"><a href="#" id="nmForget" class="muted" style="font-size:11.5px" hidden>Forget my Nearmap key</a></div>
       <div class="row" style="margin-top:8px"><span class="muted" style="width:70px" title="Transparency of the printed plans: 0% = solid, 100% = invisible">Transparency</span><input type="range" id="opac" min="0" max="95" value="35"><span id="opacV" style="width:34px;text-align:right">35%</span></div>
       <div id="lyr"></div>
       <label class="lyr" style="margin-top:8px"><input type="checkbox" id="lblOn" checked> Project ID labels</label>
@@ -244,8 +245,34 @@ $('opac').oninput = e => {
   if (![...IMGON].some(m => MAPON.has(m) && AON.has(m.split(':')[0]))) {   // nothing printed shown yet: show the first ticked plan of each area
     AREAS.filter(a => AON.has(a.id)).forEach(a => { const m = D.maps.find(x => x.area === a.id && MAPON.has(x.id) && D.images[x.id]); if (m) IMGON.add(m.id); }); applyVis(); }
   $('opacV').textContent = e.target.value + '%'; Object.keys(D.images).forEach(m => map.setPaintProperty('img-' + m, 'raster-opacity', 1 - e.target.value / 100)); };
-$('base').onchange = e => { const b = e.target.value; vis('imagery', b === 'imagery' || b === 'hybrid'); vis('streets', b === 'streets'); vis('roads', b === 'hybrid'); vis('places', b === 'hybrid'); store.set('cfb-base', b); };
-{ const b = store.get('cfb-base', 'imagery'); if ([...$('base').options].some(o => o.value === b) && b !== 'imagery') { $('base').value = b; map.once('load', () => $('base').onchange({target: $('base')})); } }   // remember the basemap
+// Nearmap aerial imagery, bring your own key (as in the Atlas): Council's Nearmap licence is used with the officer's own API key, kept
+// only in this browser (on the public website only in this tab: sessionStorage) and never written into the site, the repository or a
+// Snapshot. Tiles come straight from Nearmap's Tile API to the officer's browser.
+const NMKEY = 'cfb-nearmap-key', PUBLIC = /github\.io$/.test(location.hostname) || !!SNAP;
+const nmStore = () => PUBLIC ? sessionStorage : localStorage;
+const nmKey = () => { try { return nmStore().getItem(NMKEY) || ''; } catch (e) { return ''; } };
+const NAMED = () => ['hybrid', 'nmhybrid'].includes($('base').value);   // basemaps with Esri's street and place names on top
+function nearmapLayer() {
+  const k = nmKey(); if (!k || !map.getLayer('roads')) return false;   // the style's layers exist (isStyleLoaded() also waits for every tile)
+  if (!map.getSource('nearmap')) { map.addSource('nearmap', {type: 'raster', tileSize: 256, maxzoom: 21, attribution: 'Imagery © Nearmap',
+    tiles: [`https://api.nearmap.com/tiles/v3/Vert/{z}/{x}/{y}.jpg?apikey=${encodeURIComponent(k)}`]});
+    map.addLayer({id: 'nearmap', type: 'raster', source: 'nearmap', layout: {visibility: 'none'}}, 'roads'); }
+  return true;
+}
+function nearmapForget() { try { nmStore().removeItem(NMKEY); } catch (e) {} if (map.getLayer('nearmap')) { map.removeLayer('nearmap'); map.removeSource('nearmap'); }
+  if (['nearmap', 'nmhybrid'].includes($('base').value)) { $('base').value = 'imagery'; $('base').onchange({target: $('base')}); } $('nmForget').hidden = true; }
+$('base').onchange = e => { let b = e.target.value;
+  if (['nearmap', 'nmhybrid'].includes(b) && !nmKey()) {
+    const k = prompt((PUBLIC ? 'Nearmap API key (for Council officers with a Nearmap account). It is kept only in this browser tab and forgotten when you close it; it is never saved to the website or sent anywhere except Nearmap.'
+      : 'Nearmap API key (your own, from your Nearmap account). It is kept only in this browser on this computer and never saved to the repository.') + '\n\nNearmap imagery is licensed to Council: do not share maps or PDFs made with it outside Council.');
+    if (k && k.trim()) { try { nmStore().setItem(NMKEY, k.trim()); } catch (er) {} } else { b = $('base').value = 'imagery'; } }
+  const nm = ['nearmap', 'nmhybrid'].includes(b) && nearmapLayer();
+  if (['nearmap', 'nmhybrid'].includes(b) && !nm) { map.once('load', () => $('base').onchange({target: $('base')})); return; }
+  vis('nearmap', nm); vis('imagery', b === 'imagery' || b === 'hybrid'); vis('streets', b === 'streets'); vis('roads', NAMED()); vis('places', NAMED());
+  $('nmForget').hidden = !nmKey(); store.set('cfb-base', b); };
+{ let b = store.get('cfb-base', 'imagery'); if (['nearmap', 'nmhybrid'].includes(b) && !nmKey()) b = 'imagery';   // no key in this tab: start on Esri imagery
+  if ([...$('base').options].some(o => o.value === b) && b !== 'imagery') { $('base').value = b; map.once('load', () => $('base').onchange({target: $('base')})); } }
+$('nmForget').onclick = e => { e.preventDefault(); nearmapForget(); }; $('nmForget').hidden = !nmKey();   // remember the basemap
 function bboxOf(fs) { let b = [180, 90, -180, -90]; const w = c => typeof c[0] === 'number' ? (b = [Math.min(b[0], c[0]), Math.min(b[1], c[1]), Math.max(b[2], c[0]), Math.max(b[3], c[1])]) : c.forEach(w); fs.forEach(f => w(f.geometry.coordinates)); return b; }
 function fitAll() { if (!READY) return; const fs = D.features.filter(f => f.properties.key && AON.has(f.properties.area)); if (!fs.length) return; const b = bboxOf(fs); map.fitBounds([[b[0], b[1]], [b[2], b[3]]], {padding: {top: 40, bottom: 40, left: 320, right: 60}, duration: 500}); }
 
@@ -616,9 +643,9 @@ async function mapPdf(o) {
     // only the plans printed get the full-resolution image (a hidden one would still be loading when restored)
     for (const m of maps) { const hd = window.PRINTIMG?.[m.area]?.[m.id.split(':')[1]]; if (hd && D.images[m.id]) { map.getSource('img-' + m.id).updateImage({url: hd.img, coordinates: hd.coords}); swapped.push(m.id); } }
     if (hdBase) { vis('imageryhd', true); vis('imagery', false); }   // imagery one zoom level deeper; in high resolution the extra goes to the street names (two levels deeper imagery filled the tile queue and the names never loaded)
-    if (o.hires && $('base').value === 'hybrid') { vis('roads', false); vis('places', false); vis('roadshd', true); vis('placeshd', true); }
+    if (o.hires && NAMED()) { vis('roads', false); vis('places', false); vis('roadshd', true); vis('placeshd', true); }
     // street and place names go above the printed plans (still under the projects), so a plan drawn over the map does not hide them
-    if ($('base').value === 'hybrid' && firstProj) NAMES.forEach(id => map.moveLayer(id, firstProj));
+    if (NAMED() && firstProj) NAMES.forEach(id => map.moveLayer(id, firstProj));
     // print style (owner, 2026-11-13): filter shapes bold and on top – areas and line buffers as bold cyan-on-dark outlines; a line's
     // centre line is left out so it does not cover the project inside its buffer; light fill. Larger project labels.
     const POLY = ['==', ['geometry-type'], 'Polygon'];
@@ -647,8 +674,8 @@ async function mapPdf(o) {
   } finally {
     swapped.forEach(id => map.getSource('img-' + id).updateImage({url: D.images[id].img, coordinates: D.images[id].coords}));
     if (hdBase) { vis('imageryhd', false); vis('imageryuhd', false); vis('imagery', true); }
-    if (o.hires && $('base').value === 'hybrid') { vis('roadshd', false); vis('placeshd', false); vis('roads', true); vis('places', true); }
-    if ($('base').value === 'hybrid' && firstProj) NAMES.forEach(id => map.moveLayer(id, namesBefore));   // back where they were, under the printed plans
+    if (o.hires && NAMED()) { vis('roadshd', false); vis('placeshd', false); vis('roads', true); vis('places', true); }
+    if (NAMED() && firstProj) NAMES.forEach(id => map.moveLayer(id, namesBefore));   // back where they were, under the printed plans
     map.setFilter('drawn-case', ['!', ['has', 'buf']]); map.setFilter('drawn-line', ['!', ['has', 'buf']]); map.setLayoutProperty('drawn-buf', 'visibility', 'visible'); map.setPaintProperty('drawn-fill', 'fill-opacity', .16);
     map.setLayoutProperty('labels', 'text-size', 11); map.setPaintProperty('labels', 'text-halo-width', 2);
     DRAWN.forEach(id => map.moveLayer(id));   // back to the screen order: drawn shapes above the labels
@@ -661,7 +688,7 @@ async function mapPdf(o) {
   // ---- the printout ----
   const made = new Date(), date = made.toLocaleDateString('en-AU', {day: 'numeric', month: 'long', year: 'numeric'});
   const areas = [...new Set(rows.map(r => r.area))], plans = areas.map(a => AREA[a].name).join(', ');
-  const base = $('base').value, baseTxt = {hybrid: 'Esri World Imagery with Esri reference layers (roads, places)', imagery: 'Esri World Imagery', streets: 'Esri World Street Map', none: 'no basemap'}[base];
+  const base = $('base').value, baseTxt = {hybrid: 'Esri World Imagery with Esri reference layers (roads, places)', imagery: 'Esri World Imagery', streets: 'Esri World Street Map', none: 'no basemap', nearmap: 'Nearmap aerial imagery (Council licence; internal use only)', nmhybrid: 'Nearmap aerial imagery (Council licence; internal use only) with Esri reference layers (roads, places)'}[base];
   const flt = filterText(), npg = pages.length + 1;
   const fig = (r, k) => fmtv(val(r, k), (D.columns.find(c => c.k === k) || {}).t);
   const head1 = (title, sub, i) => `<div class="ph"><div><h1>${esc(o.title)}</h1><p>${esc(sub)}</p></div><div class="pr"><b>${esc(o.ref)}</b><br>${esc(date)} · page ${i} of ${npg}</div></div>`;

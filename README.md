@@ -19,4 +19,5 @@ open data, and reviewed by the owner.
 - VPA precinct boundaries and Future Urban Structure land use: Victorian Planning Authority, CC BY 4.0.
 - Roads: Overture Maps Foundation, including © OpenStreetMap contributors, ODbL 1.0.
 - Basemaps: Esri World Imagery, World Street Map and the World Transportation / World Boundaries and Places reference overlays (loaded at view time, not redistributed; attribution shown on the map).
+- Nearmap aerial imagery: optional, for Council officers with their own Nearmap API key (kept only in their browser tab; no key or imagery is in this site).
 - Libraries: MapLibre GL JS (BSD-3-Clause), SheetJS Community Edition (Apache-2.0), Turf.js (MIT); licence files in `common/vendor/`.
