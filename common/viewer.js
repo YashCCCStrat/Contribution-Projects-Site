@@ -479,7 +479,7 @@ document.addEventListener('keydown', e => { if (!DRAW) return; if (e.key === 'Es
 function shapeFs() { return SHAPES.flatMap(x => x.line ? [{...x.area, properties: {buf: 1}}, x.line] : [x.area]); }   // a line's buffer is drawn lighter than the line
 function applyShapes() {   // projects touching any drawn shape
   if (!SHAPES.length) { INSHAPE = null; $('shapechip').hidden = true; showDrawn(DRAW ? [] : shapeFs()); return; }
-  INSHAPE = new Set(D.features.filter(f => f.properties.key && AON.has(f.properties.area) && SHAPES.some(x => turf.booleanIntersects(f, x.area))).map(f => f.properties.key));
+  INSHAPE = new Set(D.features.filter(f => f.properties.key && AON.has(f.properties.area) && SHAPES.some(x => (!x.areas || x.areas.includes(f.properties.area)) && turf.booleanIntersects(f, x.area))).map(f => f.properties.key));   // a scripted shape may name the plans it applies to (areas: ['cranbourneeast'])
   showDrawn(shapeFs()); $('shapechip').hidden = false;
 }
 // the chip names the drawn shapes only; the table bar gives the count (owner: counts here were confusing)
@@ -710,7 +710,7 @@ async function mapPdf(o) {
   const twice = o.costs ? printedTwice(rows).map(([k, v]) => `<p><b>${esc(k)}:</b> ${esc(v)}</p>`).join('') : '';
   // table page columns; without costs (o.costs false): no levy component, total cost or cost to ICP / MCA
   // project description as in the Excel register: title – description (the title alone where the plan gives no separate description)
-  const pdesc = r => { const t = val(r, 'title') || '', d = val(r, 'description') || ''; return d && d !== t ? `${t} – ${d}` : t; };
+  const pdesc = r => { const t = val(r, 'title') || '', d = val(r, 'description') || ''; return !d || d === t ? t : d.startsWith(t) ? d : `${t} – ${d}`; };   // a description that already starts with the title is not prefixed again
   const TC = [['Project ID', r => `<b>${esc(r.project_id)}</b>`], ['Category', r => esc(val(r, 'category') || '')], ['Construction / land', r => esc(r.type || '')], ...(o.costs ? [['Levy component', r => esc(r.component || '')]] : []),
     ['Project description', r => esc(pdesc(r)), 'd'], ['Land ha', r => fig(r, 'land_ha'), 'n'],
     ...(o.costs ? [['Total cost', r => fig(r, 'total_cost_aud'), 'n'], ['To ICP / MCA', r => fig(r, cost(r)), 'n']] : []),
