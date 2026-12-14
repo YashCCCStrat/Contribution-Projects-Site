@@ -645,7 +645,7 @@ async function mapPdf(o) {
     if (hdBase) { vis('imageryhd', true); vis('imagery', false); }   // imagery one zoom level deeper; in high resolution the extra goes to the street names (two levels deeper imagery filled the tile queue and the names never loaded)
     if (o.hires && NAMED()) { vis('roads', false); vis('places', false); vis('roadshd', true); vis('placeshd', true); }
     // street and place names go above the printed plans (still under the projects), so a plan drawn over the map does not hide them
-    if (NAMED() && firstProj) NAMES.forEach(id => map.moveLayer(id, firstProj));
+    if (o.namesOver !== false && NAMED() && firstProj) NAMES.forEach(id => map.moveLayer(id, firstProj));   // namesOver: false keeps them under the plans (faint), as in the 24-11-2026 map set
     // print style (owner, 2026-11-13): filter shapes bold and on top – areas and line buffers as bold cyan-on-dark outlines; a line's
     // centre line is left out so it does not cover the project inside its buffer; light fill. Larger project labels.
     const POLY = ['==', ['geometry-type'], 'Polygon'];
@@ -675,7 +675,7 @@ async function mapPdf(o) {
     swapped.forEach(id => map.getSource('img-' + id).updateImage({url: D.images[id].img, coordinates: D.images[id].coords}));
     if (hdBase) { vis('imageryhd', false); vis('imageryuhd', false); vis('imagery', true); }
     if (o.hires && NAMED()) { vis('roadshd', false); vis('placeshd', false); vis('roads', true); vis('places', true); }
-    if (NAMED() && firstProj) NAMES.forEach(id => map.moveLayer(id, namesBefore));   // back where they were, under the printed plans
+    if (o.namesOver !== false && NAMED() && firstProj) NAMES.forEach(id => map.moveLayer(id, namesBefore));   // back where they were, under the printed plans
     map.setFilter('drawn-case', ['!', ['has', 'buf']]); map.setFilter('drawn-line', ['!', ['has', 'buf']]); map.setLayoutProperty('drawn-buf', 'visibility', 'visible'); map.setPaintProperty('drawn-fill', 'fill-opacity', .16);
     map.setLayoutProperty('labels', 'text-size', 11); map.setPaintProperty('labels', 'text-halo-width', 2);
     DRAWN.forEach(id => map.moveLayer(id));   // back to the screen order: drawn shapes above the labels
@@ -711,8 +711,10 @@ async function mapPdf(o) {
   // table page columns; without costs (o.costs false): no levy component, total cost or cost to ICP / MCA
   // project description as in the Excel register: title – description (the title alone where the plan gives no separate description)
   const pdesc = r => { const t = val(r, 'title') || '', d = val(r, 'description') || ''; return !d || d === t ? t : d.startsWith(t) ? d : `${t} – ${d}`; };   // a description that already starts with the title is not prefixed again
-  const TC = [['Project ID', r => `<b>${esc(r.project_id)}</b>`], ['Category', r => esc(val(r, 'category') || '')], ['Construction / land', r => esc(r.type || '')], ...(o.costs ? [['Levy component', r => esc(r.component || '')]] : []),
-    ['Project description', r => esc(pdesc(r)), 'd'], ['Land ha', r => fig(r, 'land_ha'), 'n'],
+  // o.titleCol: the layout of the approved 24-11-2026 map set – Construction / land before Category, and a Title column before the description
+  const TC = [['Project ID', r => `<b>${esc(r.project_id)}</b>`], ...(o.titleCol ? [['Construction / land', r => esc(r.type || '')], ['Category', r => esc(val(r, 'category') || '')]]
+      : [['Category', r => esc(val(r, 'category') || '')], ['Construction / land', r => esc(r.type || '')]]), ...(o.costs ? [['Levy component', r => esc(r.component || '')]] : []),
+    ...(o.titleCol ? [['Title', r => esc(val(r, 'title') || '')]] : []), ['Project description', r => esc(pdesc(r)), 'd'], ['Land ha', r => fig(r, 'land_ha'), 'n'],
     ...(o.costs ? [['Total cost', r => fig(r, 'total_cost_aud'), 'n'], ['To ICP / MCA', r => fig(r, cost(r)), 'n']] : []),
     ['Map page', r => pages.findIndex(p => p.rs.includes(r)) + 1, 'n'], ['Row ID (Excel)', r => esc(r.rid.split(':').slice(1).join(':')), 'rid']];   // owner 2026-11-24: no Table column; Category and Project description added
   const table = `<section class="pp" style="width:${pg.w}mm;height:${pg.h}mm">${head1(o.title, o.costs ? 'Rows on the maps – figures as printed in the plan tables' : 'Rows on the maps – as printed in the plan tables', npg)}
