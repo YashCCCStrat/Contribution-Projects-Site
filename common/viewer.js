@@ -476,7 +476,7 @@ map.on('click', e => { if (!DRAW) return; DRAW.pts.push([e.lngLat.lng, e.lngLat.
 map.on('dblclick', e => { if (DRAW) { e.preventDefault(); DRAW.pts.pop(); finishDraw(); } });
 map.on('mousemove', e => { if (DRAW && DRAW.pts.length) sketch([e.lngLat.lng, e.lngLat.lat]); });
 document.addEventListener('keydown', e => { if (!DRAW) return; if (e.key === 'Escape') cancelDraw(); if (e.key === 'Enter') finishDraw(); });
-function shapeFs() { return SHAPES.flatMap(x => x.line ? [{...x.area, properties: {buf: 1}}, x.line] : [x.area]); }   // a line's buffer is drawn lighter than the line
+function shapeFs() { return SHAPES.filter(x => !x.hidden).flatMap(x => x.line ? [{...x.area, properties: {buf: 1}}, x.line] : [x.area]); }   // a line's buffer is drawn lighter than the line; a scripted shape with hidden: true filters without being drawn
 function applyShapes() {   // projects touching any drawn shape
   if (!SHAPES.length) { INSHAPE = null; $('shapechip').hidden = true; showDrawn(DRAW ? [] : shapeFs()); return; }
   INSHAPE = new Set(D.features.filter(f => f.properties.key && AON.has(f.properties.area) && SHAPES.some(x => (!x.areas || x.areas.includes(f.properties.area)) && turf.booleanIntersects(f, x.area))).map(f => f.properties.key));   // a scripted shape may name the plans it applies to (areas: ['cranbourneeast'])
